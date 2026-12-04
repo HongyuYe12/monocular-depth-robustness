@@ -1,0 +1,3 @@
+scene_id,dataset,model_id,variant,severity,prediction_path,ground_truth_path,depth_scale,prediction_space,alignment,larger_is_near,runtime_seconds
+nyu-000001,nyu,depth-anything-v2,original,0,outputs/predictions/nyu-000001-original.npy,data/nyu/depth/000001.png,0.001,inverse_depth,scale_shift,true,1.25
+nyu-000001,nyu,depth-anything-v2,low_light,1,outputs/predictions/nyu-000001-low-light-1.npy,data/nyu/depth/000001.png,0.001,inverse_depth,scale_shift,true,1.24

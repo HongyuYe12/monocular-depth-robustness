@@ -1,10 +1,34 @@
-# Depth-Guided AI Subject Selection for Autofocus
+# Robust Monocular Depth Estimation Under Image Corruptions
 
-**面向多深度与低照度场景的 AI 主体选择与深度引导自动对焦**
+**图像退化条件下单目深度估计的鲁棒性评测与改进**
 
-面向多深度与低照度场景的 AI 主体选择与深度引导对焦原型。现有的单目深度鲁棒性分析保留为基础实验层，并进一步用于主体深度分析、多深度歧义检测和初始焦距范围预测。
+本项目系统评估低照度、噪声、运动模糊、JPEG 压缩、分辨率下降和高光/阴影剪切对单目深度估计的影响，并研究基于输入质量与预测一致性的轻量增强和预测融合。深度引导自动对焦保留为下游应用原型。
 
 > 本项目评估的是**相对深度**与预测稳定性。模型输出不能直接解释为“距离摄像头多少米”。在没有真实深度标注时，结果只能说明预测发生了怎样的变化，不能单独证明哪张深度图更准确。
+
+## Ground Truth 鲁棒性评测
+
+新的主实验设计见 [ROBUST_DEPTH_DESIGN.md](ROBUST_DEPTH_DESIGN.md)。标准实验使用 NYU Depth V2 和 KITTI 的真实深度，并比较 Depth Anything V2 与 MiDaS/DPT。
+
+生成六类、每类三档退化：
+
+```powershell
+depth-wild-corrupt --input data/benchmark-rgb --output outputs/corruptions --config configs/benchmark.json
+```
+
+对已经生成的预测计算 AbsRel、RMSE、delta1、深度边缘 F1、推理时间和性能下降比例：
+
+```powershell
+depth-wild-benchmark --predictions data/benchmark_predictions.csv --config configs/benchmark.json --output outputs/benchmark
+```
+
+生成不同退化强度的模型对比曲线：
+
+```powershell
+depth-wild-benchmark-plot --summary outputs/benchmark/summary.csv --output outputs/benchmark/figures
+```
+
+数据清单格式参考 `data/ground_truth_manifest.example.csv`，预测清单格式参考 `data/benchmark_predictions.example.csv`。相对深度模型默认在逆深度空间进行每图尺度/偏移对齐，报告中必须明确记录该协议。
 
 ## 深度引导自动对焦原型
 

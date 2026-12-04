@@ -1,0 +1,24 @@
+{
+  "seed": 17,
+  "evaluation": {
+    "prediction_space": "inverse_depth",
+    "alignment": "scale_shift",
+    "larger_is_near": true,
+    "nyu": {
+      "min_depth": 0.1,
+      "max_depth": 10.0
+    },
+    "kitti": {
+      "min_depth": 0.001,
+      "max_depth": 80.0
+    }
+  },
+  "corruptions": {
+    "low_light": [0.6, 0.35, 0.18],
+    "gaussian_noise": [5, 15, 30],
+    "motion_blur": [5, 11, 21],
+    "jpeg": [70, 40, 20],
+    "resolution": [0.75, 0.5, 0.25],
+    "shadow_highlight_clip": [0.05, 0.1, 0.2]
+  }
+}
