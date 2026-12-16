@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "depth-wild"
 version = "0.1.0"
-description = "Depth-guided subject selection and autofocus research prototype"
+description = "Robustness evaluation for monocular depth estimation under image corruptions"
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
@@ -18,7 +18,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8,<9"]
+dev = ["pytest>=8,<9", "ruff>=0.8,<1"]
 demo = ["gradio>=5,<7"]
 raw = ["rawpy>=0.21,<1"]
 
@@ -43,3 +43,10 @@ where = ["src"]
 pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
