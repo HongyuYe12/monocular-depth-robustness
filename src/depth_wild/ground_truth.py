@@ -27,11 +27,7 @@ def valid_depth_mask(
     crop: str = "none",
 ) -> np.ndarray:
     """按照数据集协议过滤无效、过近和过远的深度像素。"""
-    mask = (
-        np.isfinite(ground_truth)
-        & (ground_truth > min_depth)
-        & (ground_truth <= max_depth)
-    )
+    mask = np.isfinite(ground_truth) & (ground_truth > min_depth) & (ground_truth <= max_depth)
     return mask & evaluation_crop_mask(ground_truth.shape, crop)
 
 
@@ -58,7 +54,7 @@ def evaluation_crop_mask(shape: tuple[int, int], crop: str) -> np.ndarray:
     left = int(round(left_ratio * width))
     right = int(round(right_ratio * width))
     mask = np.zeros(shape, dtype=bool)
-    mask[max(0, top):min(height, bottom), max(0, left):min(width, right)] = True
+    mask[max(0, top) : min(height, bottom), max(0, left) : min(width, right)] = True
     return mask
 
 

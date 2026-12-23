@@ -18,7 +18,9 @@ class DepthEstimator:
             import torch
             from transformers import AutoImageProcessor, AutoModelForDepthEstimation
         except ImportError as error:
-            raise RuntimeError("Install the project dependencies before running inference.") from error
+            raise RuntimeError(
+                "Install the project dependencies before running inference."
+            ) from error
 
         if self.device == "auto":
             if torch.cuda.is_available():

@@ -28,12 +28,7 @@ def plot_benchmark(summary_path: Path, output_dir: Path) -> list[Path]:
     }
     written: list[Path] = []
     for (dataset, variant), items in sorted(grouped.items()):
-        series_names = sorted(
-            {
-                (row["model_id"], row.get("method", "direct"))
-                for row in items
-            }
-        )
+        series_names = sorted({(row["model_id"], row.get("method", "direct")) for row in items})
         for metric, ylabel in metric_labels.items():
             figure, axis = plt.subplots(figsize=(7.2, 4.5))
             for model_id, method in series_names:
@@ -41,8 +36,7 @@ def plot_benchmark(summary_path: Path, output_dir: Path) -> list[Path]:
                     (
                         row
                         for row in items
-                        if row["model_id"] == model_id
-                        and row.get("method", "direct") == method
+                        if row["model_id"] == model_id and row.get("method", "direct") == method
                     ),
                     key=lambda row: float(row["severity"]),
                 )

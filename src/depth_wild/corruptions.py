@@ -11,7 +11,6 @@ from PIL import Image, ImageEnhance
 
 from .io import read_csv, write_csv
 
-
 GROUND_TRUTH_CORRUPTION_FIELDS = [
     "scene_id",
     "dataset",
@@ -86,7 +85,9 @@ def build_corruption_dataset(input_dir: Path, output_dir: Path, config_path: Pat
     seed = int(config.get("seed", 17))
     rows: list[dict[str, object]] = []
     extensions = {".jpg", ".jpeg", ".png"}
-    for source in sorted(path for path in input_dir.rglob("*") if path.suffix.lower() in extensions):
+    for source in sorted(
+        path for path in input_dir.rglob("*") if path.suffix.lower() in extensions
+    ):
         relative = source.relative_to(input_dir)
         scene_id = hashlib.sha1(str(relative).encode("utf-8")).hexdigest()[:12]
         image = Image.open(source).convert("RGB")

@@ -96,9 +96,7 @@ def reliability_from_consistency(
     """
     score = float(
         np.clip(
-            0.30 * input_quality
-            + 0.35 * enhanced_consistency
-            + 0.35 * flip_consistency,
+            0.30 * input_quality + 0.35 * enhanced_consistency + 0.35 * flip_consistency,
             0.0,
             1.0,
         )
@@ -163,9 +161,7 @@ def adaptive_fuse_with_flip(
     enhanced_aligned = _affine_align(
         enhanced_depth.astype(np.float64), original_depth.astype(np.float64)
     )
-    flip_aligned = _affine_align(
-        flip_depth.astype(np.float64), original_depth.astype(np.float64)
-    )
+    flip_aligned = _affine_align(flip_depth.astype(np.float64), original_depth.astype(np.float64))
     enhanced_consistency = prediction_consistency(original_depth, enhanced_depth)
     flip_consistency = prediction_consistency(original_depth, flip_depth)
     quality_gain = max(0.0, float(enhanced_quality) - float(original_quality))

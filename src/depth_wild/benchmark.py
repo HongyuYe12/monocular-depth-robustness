@@ -67,9 +67,12 @@ def evaluate_benchmark(predictions_path: Path, config_path: Path, output_dir: Pa
             ground_truth,
             min_depth=float(dataset_config["min_depth"]),
             max_depth=float(dataset_config["max_depth"]),
-            prediction_space=row.get("prediction_space") or config.get("prediction_space", "inverse_depth"),
+            prediction_space=row.get("prediction_space")
+            or config.get("prediction_space", "inverse_depth"),
             alignment=row.get("alignment") or config.get("alignment", "scale_shift"),
-            larger_is_near=str(row.get("larger_is_near") or config.get("larger_is_near", True)).lower()
+            larger_is_near=str(
+                row.get("larger_is_near") or config.get("larger_is_near", True)
+            ).lower()
             not in {"false", "0", "no"},
             crop=str(dataset_config.get("crop", "none")),
         )
@@ -104,15 +107,17 @@ def evaluate_benchmark(predictions_path: Path, config_path: Path, output_dir: Pa
             row["rmse_degradation_pct"] = float("nan")
             row["delta1_drop_pct"] = float("nan")
             continue
-        row["abs_rel_degradation_pct"] = 100.0 * (
-            float(row["abs_rel"]) - float(baseline["abs_rel"])
-        ) / max(float(baseline["abs_rel"]), 1e-12)
-        row["rmse_degradation_pct"] = 100.0 * (
-            float(row["rmse"]) - float(baseline["rmse"])
-        ) / max(float(baseline["rmse"]), 1e-12)
-        row["delta1_drop_pct"] = 100.0 * (
-            float(baseline["delta1"]) - float(row["delta1"])
+        row["abs_rel_degradation_pct"] = (
+            100.0
+            * (float(row["abs_rel"]) - float(baseline["abs_rel"]))
+            / max(float(baseline["abs_rel"]), 1e-12)
         )
+        row["rmse_degradation_pct"] = (
+            100.0
+            * (float(row["rmse"]) - float(baseline["rmse"]))
+            / max(float(baseline["rmse"]), 1e-12)
+        )
+        row["delta1_drop_pct"] = 100.0 * (float(baseline["delta1"]) - float(row["delta1"]))
 
     metric_fields = [
         "abs_rel",
@@ -127,7 +132,9 @@ def evaluate_benchmark(predictions_path: Path, config_path: Path, output_dir: Pa
     ]
     input_fields = list(rows[0].keys()) if rows else []
     metrics_path = output_dir / "metrics.csv"
-    _write_rows(metrics_path, evaluated, input_fields + [f for f in metric_fields if f not in input_fields])
+    _write_rows(
+        metrics_path, evaluated, input_fields + [f for f in metric_fields if f not in input_fields]
+    )
 
     grouped: dict[tuple[str, str, str, str, str], list[dict[str, object]]] = defaultdict(list)
     for row in evaluated:
@@ -213,7 +220,9 @@ def evaluate_benchmark(predictions_path: Path, config_path: Path, output_dir: Pa
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Evaluate depth predictions against metric ground truth.")
+    parser = argparse.ArgumentParser(
+        description="Evaluate depth predictions against metric ground truth."
+    )
     parser.add_argument("--predictions", type=Path, required=True)
     parser.add_argument("--config", type=Path, default=Path("configs/benchmark.json"))
     parser.add_argument("--output", type=Path, required=True)

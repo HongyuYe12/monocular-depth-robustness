@@ -104,7 +104,9 @@ class SubjectDetector:
             import torch
             from transformers import AutoImageProcessor, AutoModelForObjectDetection
         except ImportError as error:
-            raise RuntimeError("Install the project dependencies before subject detection.") from error
+            raise RuntimeError(
+                "Install the project dependencies before subject detection."
+            ) from error
 
         if device == "auto":
             # 当前 Windows 电脑没有 CUDA 时自动退回 CPU。
@@ -132,7 +134,7 @@ class SubjectDetector:
 
         candidates: list[SubjectCandidate] = []
         for index, (score, label_id, box) in enumerate(
-            zip(result["scores"], result["labels"], result["boxes"])
+            zip(result["scores"], result["labels"], result["boxes"], strict=True)
         ):
             x1, y1, x2, y2 = (int(round(value)) for value in box.tolist())
             label = self._model.config.id2label[int(label_id)]

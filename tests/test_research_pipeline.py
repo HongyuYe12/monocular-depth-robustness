@@ -67,9 +67,7 @@ def test_complete_pipeline_smoke_run_without_model_download(tmp_path: Path):
         config_path,
         device="cpu",
         limit=1,
-        estimator_factory=lambda model: FakeEstimator(
-            0.1 if model["name"] == "model-a" else 0.2
-        ),
+        estimator_factory=lambda model: FakeEstimator(0.1 if model["name"] == "model-a" else 0.2),
     )
     assert summary_path.is_file()
     assert (tmp_path / "research" / "analysis" / "metrics.csv").is_file()

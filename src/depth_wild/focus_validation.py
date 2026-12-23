@@ -32,18 +32,14 @@ def subject_sharpness(image: Image.Image, box: tuple[int, int, int, int]) -> flo
     gray = np.asarray(image.convert("L"), dtype=np.float64)
     height, width = gray.shape
     x1, y1, x2, y2 = box
-    region = gray[max(0, y1):min(height, y2), max(0, x1):min(width, x2)]
+    region = gray[max(0, y1) : min(height, y2), max(0, x1) : min(width, x2)]
     if region.shape[0] < 3 or region.shape[1] < 3:
         raise ValueError("subject box is too small for focus validation")
 
     # 使用离散拉普拉斯算子提取高频边缘，再计算其方差。
     center = region[1:-1, 1:-1]
     laplacian = (
-        -4 * center
-        + region[:-2, 1:-1]
-        + region[2:, 1:-1]
-        + region[1:-1, :-2]
-        + region[1:-1, 2:]
+        -4 * center + region[:-2, 1:-1] + region[2:, 1:-1] + region[1:-1, :-2] + region[1:-1, 2:]
     )
     return float(np.var(laplacian))
 
@@ -73,7 +69,7 @@ def validate_focus_sweep(
                 "sharpness": score,
                 "focus_position": positions[index] if positions is not None else None,
             }
-            for index, (frame, score) in enumerate(zip(frames, scores))
+            for index, (frame, score) in enumerate(zip(frames, scores, strict=True))
         ],
     }
     if positions is not None:
@@ -82,13 +78,19 @@ def validate_focus_sweep(
         # 可以给镜头控制层输出相对移动方向。
         middle = len(positions) // 2
         result["adjustment"] = (
-            "toward-near" if best_index < middle else "toward-far" if best_index > middle else "hold"
+            "toward-near"
+            if best_index < middle
+            else "toward-far"
+            if best_index > middle
+            else "hold"
         )
     return result
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Choose the sharpest validation frame inside a subject box.")
+    parser = argparse.ArgumentParser(
+        description="Choose the sharpest validation frame inside a subject box."
+    )
     parser.add_argument("--frames", type=Path, nargs="+", required=True)
     parser.add_argument("--box", type=parse_box, required=True, help="x1,y1,x2,y2")
     parser.add_argument("--positions", type=float, nargs="+", default=None)
@@ -100,7 +102,9 @@ def main() -> None:
     args = parse_args()
     report = validate_focus_sweep(args.frames, args.box, args.positions)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    args.output.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     print(f"Wrote focus validation: {args.output}")
 
 

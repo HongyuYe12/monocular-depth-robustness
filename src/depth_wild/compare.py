@@ -23,7 +23,9 @@ def _parse_input(specification: str) -> tuple[str, Path]:
     return label.strip(), Path(path.strip())
 
 
-def compare_metrics(specifications: list[str], output_dir: Path, *, include_per_image: bool = False) -> None:
+def compare_metrics(
+    specifications: list[str], output_dir: Path, *, include_per_image: bool = False
+) -> None:
     if len(specifications) < 2:
         raise ValueError("provide at least two LABEL=PATH metric inputs")
     combined: list[dict[str, object]] = []
@@ -50,7 +52,9 @@ def compare_metrics(specifications: list[str], output_dir: Path, *, include_per_
     grouped: dict[tuple[str, str, float], list[dict[str, object]]] = defaultdict(list)
     scene_grouped: dict[tuple[str, str, str], list[dict[str, object]]] = defaultdict(list)
     for row in combined:
-        grouped[(str(row["model_label"]), str(row["perturbation"]), float(row["value"]))].append(row)
+        grouped[(str(row["model_label"]), str(row["perturbation"]), float(row["value"]))].append(
+            row
+        )
         scene = str(row.get("scene_type", "") or "unlabeled")
         scene_grouped[(str(row["model_label"]), scene, str(row["perturbation"]))].append(row)
 
@@ -72,10 +76,21 @@ def compare_metrics(specifications: list[str], output_dir: Path, *, include_per_
         summary_rows.append(record)
     write_csv(output_dir / "model_summary.csv", summary_rows, summary_fields)
 
-    scene_fields = ["model_label", "scene_type", "perturbation", "count", *[f"{m}_mean" for m in METRICS]]
+    scene_fields = [
+        "model_label",
+        "scene_type",
+        "perturbation",
+        "count",
+        *[f"{m}_mean" for m in METRICS],
+    ]
     scene_rows: list[dict[str, object]] = []
     for (label, scene, perturbation), rows in sorted(scene_grouped.items()):
-        record = {"model_label": label, "scene_type": scene, "perturbation": perturbation, "count": len(rows)}
+        record = {
+            "model_label": label,
+            "scene_type": scene,
+            "perturbation": perturbation,
+            "count": len(rows),
+        }
         for metric in METRICS:
             record[f"{metric}_mean"] = f"{np.nanmean([float(row[metric]) for row in rows]):.8f}"
         scene_rows.append(record)
@@ -84,11 +99,22 @@ def compare_metrics(specifications: list[str], output_dir: Path, *, include_per_
     labels = sorted({key[0] for key in grouped})
     perturbations = sorted({key[1] for key in grouped})
     for metric, ylabel in METRICS.items():
-        figure, axes = plt.subplots(1, len(perturbations), figsize=(4.4 * len(perturbations), 3.8), squeeze=False)
-        for axis, perturbation in zip(axes[0], perturbations):
+        figure, axes = plt.subplots(
+            1, len(perturbations), figsize=(4.4 * len(perturbations), 3.8), squeeze=False
+        )
+        for axis, perturbation in zip(axes[0], perturbations, strict=True):
             for label in labels:
-                values = sorted(value for model, kind, value in grouped if model == label and kind == perturbation)
-                means = [np.nanmean([float(row[metric]) for row in grouped[(label, perturbation, value)]]) for value in values]
+                values = sorted(
+                    value
+                    for model, kind, value in grouped
+                    if model == label and kind == perturbation
+                )
+                means = [
+                    np.nanmean(
+                        [float(row[metric]) for row in grouped[(label, perturbation, value)]]
+                    )
+                    for value in values
+                ]
                 axis.plot(values, means, marker="o", label=label)
             axis.set_title(perturbation)
             axis.set_xlabel("perturbation value")
@@ -101,8 +127,12 @@ def compare_metrics(specifications: list[str], output_dir: Path, *, include_per_
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Compare robustness metrics from two or more models.")
-    parser.add_argument("--metrics", action="append", required=True, help="Repeat LABEL=PATH for each model")
+    parser = argparse.ArgumentParser(
+        description="Compare robustness metrics from two or more models."
+    )
+    parser.add_argument(
+        "--metrics", action="append", required=True, help="Repeat LABEL=PATH for each model"
+    )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument(
         "--include-per-image",

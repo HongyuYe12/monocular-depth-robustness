@@ -30,19 +30,29 @@ def build_demo(model_id: str, device: str):
         return changed, colorize_depth(original_depth), colorize_depth(changed_depth), metrics
 
     with gr.Blocks(title="Monocular Depth Robustness Demo") as app:
-        gr.Markdown("# Monocular Depth Robustness Demo\nCompare relative-depth predictions before and after an image perturbation. Outputs are not metric distance.")
+        gr.Markdown(
+            "# Monocular Depth Robustness Demo\n"
+            "Compare relative-depth predictions before and after an image perturbation. "
+            "Outputs are not metric distance."
+        )
         with gr.Row():
             image = gr.Image(type="pil", label="Input image")
             changed = gr.Image(label="Perturbed image")
         with gr.Row():
-            perturbation = gr.Dropdown(["original", "brightness", "blur", "noise", "resolution"], value="brightness", label="Perturbation")
+            perturbation = gr.Dropdown(
+                ["original", "brightness", "blur", "noise", "resolution"],
+                value="brightness",
+                label="Perturbation",
+            )
             value = gr.Number(value=0.7, label="Value (see README for valid ranges)")
         run_button = gr.Button("Run depth comparison", variant="primary")
         with gr.Row():
             original_depth = gr.Image(label="Original depth")
             changed_depth = gr.Image(label="Perturbed depth")
         metrics = gr.JSON(label="Stability metrics")
-        run_button.click(run, [image, perturbation, value], [changed, original_depth, changed_depth, metrics])
+        run_button.click(
+            run, [image, perturbation, value], [changed, original_depth, changed_depth, metrics]
+        )
     return app
 
 

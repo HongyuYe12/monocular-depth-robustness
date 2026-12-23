@@ -44,7 +44,9 @@ def evaluate_selection(
 ) -> dict[str, object]:
     """对同一批场景运行无深度与有深度两种主体排序。"""
     # 消融基线只把深度相关权重清零，其他条件完全一致，确保比较公平。
-    no_depth_weights = {key: (0.0 if key in DEPTH_COMPONENTS else value) for key, value in weights.items()}
+    no_depth_weights = {
+        key: (0.0 if key in DEPTH_COMPONENTS else value) for key, value in weights.items()
+    }
     rows: list[dict[str, object]] = []
 
     for scene_path in scenes:
@@ -96,7 +98,9 @@ def evaluate_selection(
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Compare subject selection with and without depth features.")
+    parser = argparse.ArgumentParser(
+        description="Compare subject selection with and without depth features."
+    )
     parser.add_argument("--scenes", type=Path, nargs="+", required=True)
     parser.add_argument("--config", type=Path, default=Path("configs/autofocus.json"))
     parser.add_argument("--output", type=Path, required=True)
@@ -108,13 +112,17 @@ def main() -> None:
     config = json.loads(args.config.read_text(encoding="utf-8"))
     report = evaluate_selection(
         args.scenes,
-        preferences={key.lower(): float(value) for key, value in config["subject_preferences"].items()},
+        preferences={
+            key.lower(): float(value) for key, value in config["subject_preferences"].items()
+        },
         weights={key: float(value) for key, value in config["score_weights"].items()},
         ambiguity_threshold=float(config.get("ambiguity_threshold", 0.22)),
         larger_depth_is_near=bool(config.get("larger_depth_is_near", True)),
     )
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    args.output.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     print(f"Wrote selection ablation: {args.output}")
 
 

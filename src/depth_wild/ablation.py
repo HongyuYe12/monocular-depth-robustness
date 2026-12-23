@@ -180,7 +180,9 @@ def run_ablation_inference(
             for method in methods
         ]
         if all(key in existing for key in row_keys):
-            print(f"[{index}/{len(rows)}] reused {row['scene_id']} {row['variant']}-{row['severity']}")
+            print(
+                f"[{index}/{len(rows)}] reused {row['scene_id']} {row['variant']}-{row['severity']}"
+            )
             continue
         image = Image.open(row["image_path"]).convert("RGB")
         predictions, runtimes, details = predict_ablation_variants(image, predictor)
@@ -192,33 +194,33 @@ def run_ablation_inference(
             np.save(depth_path, depth, allow_pickle=False)
             colorize_depth(depth).save(preview_path)
             record = {
-                    "scene_id": row["scene_id"],
-                    "dataset": row["dataset"],
-                    "split": row.get("split", "test"),
-                    "model_id": model_name,
-                    "method": method,
-                    "variant": row["variant"],
-                    "severity": row["severity"],
-                    "value": row.get("value", ""),
-                    "image_path": row["image_path"],
-                    "prediction_path": str(depth_path),
-                    "visualization_path": str(preview_path),
-                    "ground_truth_path": row["ground_truth_path"],
-                    "depth_scale": row.get("depth_scale", "1.0"),
-                    "prediction_space": prediction_space,
-                    "alignment": alignment,
-                    "larger_is_near": str(bool(larger_is_near)).lower(),
-                    "runtime_seconds": f"{runtimes[method]:.6f}",
-                    "input_quality": f"{float(details['input_quality']):.6f}",
-                    "enhanced_quality": f"{float(details['enhanced_quality']):.6f}",
-                    "reliability_score": f"{float(details['score']):.6f}",
-                    "reliability_level": details["level"],
-                    "enhanced_consistency": f"{float(details['enhanced_consistency']):.6f}",
-                    "flip_consistency": f"{float(details['flip_consistency']):.6f}",
-                    "original_weight": f"{float(details['original_weight']):.6f}",
-                    "enhanced_weight": f"{float(details['enhanced_weight']):.6f}",
-                    "flip_weight": f"{float(details['flip_weight']):.6f}",
-                }
+                "scene_id": row["scene_id"],
+                "dataset": row["dataset"],
+                "split": row.get("split", "test"),
+                "model_id": model_name,
+                "method": method,
+                "variant": row["variant"],
+                "severity": row["severity"],
+                "value": row.get("value", ""),
+                "image_path": row["image_path"],
+                "prediction_path": str(depth_path),
+                "visualization_path": str(preview_path),
+                "ground_truth_path": row["ground_truth_path"],
+                "depth_scale": row.get("depth_scale", "1.0"),
+                "prediction_space": prediction_space,
+                "alignment": alignment,
+                "larger_is_near": str(bool(larger_is_near)).lower(),
+                "runtime_seconds": f"{runtimes[method]:.6f}",
+                "input_quality": f"{float(details['input_quality']):.6f}",
+                "enhanced_quality": f"{float(details['enhanced_quality']):.6f}",
+                "reliability_score": f"{float(details['score']):.6f}",
+                "reliability_level": details["level"],
+                "enhanced_consistency": f"{float(details['enhanced_consistency']):.6f}",
+                "flip_consistency": f"{float(details['flip_consistency']):.6f}",
+                "original_weight": f"{float(details['original_weight']):.6f}",
+                "enhanced_weight": f"{float(details['enhanced_weight']):.6f}",
+                "flip_weight": f"{float(details['flip_weight']):.6f}",
+            }
             key = (
                 row["scene_id"],
                 row["variant"],

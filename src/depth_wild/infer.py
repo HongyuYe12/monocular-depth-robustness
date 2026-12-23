@@ -81,7 +81,10 @@ def run_inference(
     if predictions_path.is_file():
         for existing in read_csv(predictions_path):
             key = (existing["image_id"], existing["variant_id"], existing["model_id"])
-            if Path(existing["depth_path"]).is_file() and Path(existing["visualization_path"]).is_file():
+            if (
+                Path(existing["depth_path"]).is_file()
+                and Path(existing["visualization_path"]).is_file()
+            ):
                 existing_by_key[key] = existing
 
     records: list[dict[str, object]] = []
@@ -124,7 +127,9 @@ def run_inference(
         )
         # Checkpoint after every image because CPU runs can take hours.
         write_csv(predictions_path, records, PREDICTION_FIELDS)
-        print(f"[{index}/{len(manifest_rows)}] {row['image_id']} {row['variant_id']} ({elapsed:.2f}s)")
+        print(
+            f"[{index}/{len(manifest_rows)}] {row['image_id']} {row['variant_id']} ({elapsed:.2f}s)"
+        )
 
     return predictions_path
 

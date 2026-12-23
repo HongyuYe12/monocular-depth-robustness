@@ -54,7 +54,9 @@ def _clip_box(box: tuple[int, int, int, int], width: int, height: int) -> tuple[
     return max(0, x1), max(0, y1), min(width, x2), min(height, y2)
 
 
-def _ring_mask(shape: tuple[int, int], box: tuple[int, int, int, int], padding: float = 0.18) -> np.ndarray:
+def _ring_mask(
+    shape: tuple[int, int], box: tuple[int, int, int, int], padding: float = 0.18
+) -> np.ndarray:
     """建立主体框外围的一圈背景掩码，用于比较主体与附近背景深度。"""
     height, width = shape
     x1, y1, x2, y2 = _clip_box(box, width, height)
@@ -62,7 +64,9 @@ def _ring_mask(shape: tuple[int, int], box: tuple[int, int, int, int], padding: 
     pad_y = max(2, round((y2 - y1) * padding))
     outer = np.zeros(shape, dtype=bool)
     # 先填充扩大的外框，再扣除主体框本身，得到环形背景区域。
-    outer[max(0, y1 - pad_y):min(height, y2 + pad_y), max(0, x1 - pad_x):min(width, x2 + pad_x)] = True
+    outer[
+        max(0, y1 - pad_y) : min(height, y2 + pad_y), max(0, x1 - pad_x) : min(width, x2 + pad_x)
+    ] = True
     outer[y1:y2, x1:x2] = False
     return outer
 
@@ -97,7 +101,9 @@ def analyze_subject_depth(
     # 比较主体中位深度与附近一圈背景，而不是与整个画面背景比较。
     ring_values = depth[_ring_mask(depth.shape, subject.box)]
     ring_values = ring_values[np.isfinite(ring_values)]
-    background_median = float(np.median(ring_values)) if ring_values.size else float(np.median(global_values))
+    background_median = (
+        float(np.median(ring_values)) if ring_values.size else float(np.median(global_values))
+    )
     separation = min(1.0, abs(float(median) - background_median) / global_range)
     normalized_median = float(np.clip((median - global_low) / global_range, 0.0, 1.0))
     # spread 达到阈值时 consistency 下降到 0，并触发多深度歧义标记。
@@ -150,7 +156,9 @@ def rank_subjects(
         center_x = (x1 + x2) / 2 / width
         center_y = (y1 + y2) / 2 / height
         # 越靠近画面中心，center_score 越高；它只是一项弱先验。
-        distance_from_center = min(1.0, np.hypot(center_x - 0.5, center_y - 0.5) / np.hypot(0.5, 0.5))
+        distance_from_center = min(
+            1.0, np.hypot(center_x - 0.5, center_y - 0.5) / np.hypot(0.5, 0.5)
+        )
         center_score = float(1.0 - distance_from_center)
         # 对面积比例开平方，避免大主体的面积优势压倒其他评分项。
         area_score = float(np.clip(((x2 - x1) * (y2 - y1) / image_area) ** 0.5, 0.0, 1.0))
@@ -168,10 +176,19 @@ def rank_subjects(
         weight_total = sum(float(weights.get(key, 0.0)) for key in components)
         if weight_total <= 0:
             raise ValueError("score weights must contain a positive value")
-        total_score = sum(float(weights.get(key, 0.0)) * value for key, value in components.items()) / weight_total
+        total_score = (
+            sum(float(weights.get(key, 0.0)) * value for key, value in components.items())
+            / weight_total
+        )
         # 焦距建议置信度更看重主体内部是否属于单一深度层。
         # 若置信度低，主流程会要求拍摄验证帧，而不直接信任深度建议。
-        confidence = float(np.clip(0.55 * profile.consistency + 0.30 * profile.separation + 0.15 * subject.confidence, 0, 1))
+        confidence = float(
+            np.clip(
+                0.55 * profile.consistency + 0.30 * profile.separation + 0.15 * subject.confidence,
+                0,
+                1,
+            )
+        )
 
         ranked.append(
             RankedSubject(
@@ -181,7 +198,9 @@ def rank_subjects(
                 area_score=area_score,
                 class_preference=class_preference,
                 total_score=float(total_score),
-                focus_zone=focus_zone(profile.normalized_median, larger_is_near=larger_depth_is_near),
+                focus_zone=focus_zone(
+                    profile.normalized_median, larger_is_near=larger_depth_is_near
+                ),
                 focus_confidence=confidence,
             )
         )

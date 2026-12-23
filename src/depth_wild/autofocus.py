@@ -71,7 +71,9 @@ def analyze_frame(
     ranked = rank_subjects(
         depth,
         subjects,
-        preferences={key.lower(): float(value) for key, value in dict(config["subject_preferences"]).items()},
+        preferences={
+            key.lower(): float(value) for key, value in dict(config["subject_preferences"]).items()
+        },
         weights={key: float(value) for key, value in dict(config["score_weights"]).items()},
         ambiguity_threshold=float(config.get("ambiguity_threshold", 0.22)),
         larger_depth_is_near=bool(config.get("larger_depth_is_near", True)),
@@ -100,11 +102,16 @@ def analyze_frame(
         "subjects": [item.to_dict() for item in ranked],
         "limitations": [
             "focus_zone is a relative near/mid/far recommendation, not a lens motor position",
-            "camera and lens calibration plus a validation focus sweep are required for physical autofocus",
+            (
+                "camera and lens calibration plus a validation focus sweep are required "
+                "for physical autofocus"
+            ),
         ],
     }
     report_path = output_dir / "focus_report.json"
-    report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    report_path.write_text(
+        json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
     return report_path
 
 

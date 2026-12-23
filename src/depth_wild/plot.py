@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import argparse
-import csv
 from collections import defaultdict
 from pathlib import Path
 
@@ -32,11 +31,19 @@ def plot_metrics(metrics_path: Path, output_dir: Path) -> None:
 
     perturbations = sorted({key[0] for key in grouped})
     for metric, ylabel in METRICS.items():
-        figure, axes = plt.subplots(1, len(perturbations), figsize=(4.2 * len(perturbations), 3.6), squeeze=False)
-        for axis, perturbation in zip(axes[0], perturbations):
+        figure, axes = plt.subplots(
+            1, len(perturbations), figsize=(4.2 * len(perturbations), 3.6), squeeze=False
+        )
+        for axis, perturbation in zip(axes[0], perturbations, strict=True):
             values = sorted(value for kind, value in grouped if kind == perturbation)
-            means = [np.mean([float(row[metric]) for row in grouped[(perturbation, value)]]) for value in values]
-            stds = [np.std([float(row[metric]) for row in grouped[(perturbation, value)]]) for value in values]
+            means = [
+                np.mean([float(row[metric]) for row in grouped[(perturbation, value)]])
+                for value in values
+            ]
+            stds = [
+                np.std([float(row[metric]) for row in grouped[(perturbation, value)]])
+                for value in values
+            ]
             axis.errorbar(values, means, yerr=stds, marker="o", capsize=3)
             axis.set_title(perturbation)
             axis.set_xlabel("perturbation value")
@@ -46,7 +53,9 @@ def plot_metrics(metrics_path: Path, output_dir: Path) -> None:
         figure.savefig(output_dir / f"{metric}.png", dpi=180, bbox_inches="tight")
         plt.close(figure)
 
-    worst = sorted(rows, key=lambda row: float(row["affine_nrmse"]), reverse=True)[: min(25, len(rows))]
+    worst = sorted(rows, key=lambda row: float(row["affine_nrmse"]), reverse=True)[
+        : min(25, len(rows))
+    ]
     write_csv(output_dir / "worst_cases.csv", worst, list(rows[0].keys()))
 
     summary_fields = ["perturbation", "value", "count"]

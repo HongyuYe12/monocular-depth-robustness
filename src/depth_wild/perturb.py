@@ -27,7 +27,7 @@ MANIFEST_FIELDS = [
 
 
 def deterministic_seed(global_seed: int, image_id: str, value: float) -> int:
-    token = f"{global_seed}:{image_id}:{value:g}".encode("utf-8")
+    token = f"{global_seed}:{image_id}:{value:g}".encode()
     return int.from_bytes(hashlib.sha256(token).digest()[:8], "little")
 
 
@@ -153,7 +153,9 @@ def build_dataset(
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Create a deterministic robustness dataset.")
-    parser.add_argument("--input", type=Path, required=True, help="Directory containing source images")
+    parser.add_argument(
+        "--input", type=Path, required=True, help="Directory containing source images"
+    )
     parser.add_argument("--output", type=Path, required=True, help="Output dataset directory")
     parser.add_argument("--config", type=Path, default=Path("configs/experiment.json"))
     parser.add_argument("--metadata", type=Path, default=None, help="Optional scene metadata CSV")

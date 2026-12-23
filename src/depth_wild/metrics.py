@@ -111,7 +111,9 @@ def edge_f1(prediction: np.ndarray, reference: np.ndarray, *, quantile: float = 
     return float(2 * true_positive / denominator) if denominator else 1.0
 
 
-def robustness_metrics(prediction: np.ndarray, reference: np.ndarray, *, seed: int = 0) -> dict[str, float]:
+def robustness_metrics(
+    prediction: np.ndarray, reference: np.ndarray, *, seed: int = 0
+) -> dict[str, float]:
     prediction = resize_depth(prediction, reference.shape)
     return {
         "spearman": spearman_correlation(prediction, reference, seed=seed),

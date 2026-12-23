@@ -38,12 +38,10 @@ def test_three_way_fusion_weights_and_reliability():
         enhanced_quality=0.9,
     )
     assert np.allclose(fused, depth, atol=1e-5)
-    assert abs(
-        details["original_weight"]
-        + details["enhanced_weight"]
-        + details["flip_weight"]
-        - 1.0
-    ) < 1e-8
+    assert (
+        abs(details["original_weight"] + details["enhanced_weight"] + details["flip_weight"] - 1.0)
+        < 1e-8
+    )
     assert details["level"] == "high"
 
 

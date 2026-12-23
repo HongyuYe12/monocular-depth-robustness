@@ -2,10 +2,10 @@ from __future__ import annotations
 
 import argparse
 import json
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable
 
-from .ablation import DepthPredictor, PREDICTION_FIELDS, run_ablation_inference
+from .ablation import PREDICTION_FIELDS, DepthPredictor, run_ablation_inference
 from .benchmark import evaluate_benchmark
 from .benchmark_plot import plot_benchmark
 from .corruptions import build_ground_truth_corruption_dataset
@@ -75,7 +75,9 @@ def main() -> None:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--config", type=Path, default=Path("configs/benchmark.json"))
     parser.add_argument("--device", default="auto", choices=["auto", "cpu", "cuda", "mps"])
-    parser.add_argument("--limit", type=int, help="Smoke-test only: limit corrupted inputs per model")
+    parser.add_argument(
+        "--limit", type=int, help="Smoke-test only: limit corrupted inputs per model"
+    )
     args = parser.parse_args()
     print(
         run_research_pipeline(

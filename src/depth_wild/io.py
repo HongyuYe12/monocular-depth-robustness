@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import csv
 import hashlib
+from collections.abc import Iterable
 from pathlib import Path
-from typing import Iterable
 
 from PIL import Image, ImageOps
 
@@ -13,7 +13,11 @@ IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 def list_images(root: Path) -> list[Path]:
     """Return supported images in deterministic relative-path order."""
     return sorted(
-        (path for path in root.rglob("*") if path.is_file() and path.suffix.lower() in IMAGE_SUFFIXES),
+        (
+            path
+            for path in root.rglob("*")
+            if path.is_file() and path.suffix.lower() in IMAGE_SUFFIXES
+        ),
         key=lambda path: path.relative_to(root).as_posix().lower(),
     )
 

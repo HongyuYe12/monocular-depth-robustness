@@ -41,7 +41,7 @@ PREDICTION_COPY_FIELDS = [
 
 
 def _row_seed(image_id: str, variant_id: str) -> int:
-    digest = hashlib.sha256(f"{image_id}:{variant_id}".encode("utf-8")).digest()
+    digest = hashlib.sha256(f"{image_id}:{variant_id}".encode()).digest()
     return int.from_bytes(digest[:8], "little")
 
 
@@ -83,7 +83,9 @@ def evaluate_predictions(predictions_path: Path, output_dir: Path) -> Path:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Compare perturbed predictions with original predictions.")
+    parser = argparse.ArgumentParser(
+        description="Compare perturbed predictions with original predictions."
+    )
     parser.add_argument("--predictions", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     return parser.parse_args()

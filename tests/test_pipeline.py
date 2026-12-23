@@ -18,7 +18,12 @@ def test_offline_dataset_and_evaluation_pipeline(tmp_path: Path):
 
     config_path = tmp_path / "config.json"
     config_path.write_text(
-        json.dumps({"seed": 7, "perturbations": {"brightness": [0.5], "blur": [], "noise": [], "resolution": []}}),
+        json.dumps(
+            {
+                "seed": 7,
+                "perturbations": {"brightness": [0.5], "blur": [], "noise": [], "resolution": []},
+            }
+        ),
         encoding="utf-8",
     )
     dataset_dir = tmp_path / "dataset"
