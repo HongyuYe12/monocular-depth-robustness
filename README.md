@@ -4,6 +4,8 @@
 
 深度引导主体选择与自动对焦作为下游应用保留在同一代码库中。
 
+项目边界见 [PROJECT_BOUNDARIES.md](PROJECT_BOUNDARIES.md)：公开模型、数据和标准指标直接使用并引用；统一实验系统、自适应融合、可靠性评分、消融实验和结果分析由本项目完成。主要论文与仓库见 [REFERENCES.md](REFERENCES.md)。
+
 > 模型默认输出相对深度，不能直接解释为真实距离。无真实深度标注时，稳定性指标只能衡量预测在扰动前后的变化，不能证明预测更准确。
 
 ## 主要功能
@@ -91,6 +93,38 @@ depth-wild-benchmark-plot --summary outputs/benchmark/summary.csv --output outpu
 ```
 
 相对深度模型默认在逆深度空间进行逐图尺度与偏移对齐。比较结果时需保持数据划分、裁剪、对齐协议和输入分辨率一致。
+
+### 一条命令运行完整实验
+
+准备好 NYU Depth V2 或 KITTI 的本地文件后，复制示例清单并填写路径：
+
+```powershell
+Copy-Item data/ground_truth_manifest.example.csv data/ground_truth_manifest.csv
+```
+
+先使用 `--limit 1` 做冒烟测试：
+
+```powershell
+depth-wild-run `
+  --ground-truth-manifest data/ground_truth_manifest.csv `
+  --output outputs/research-smoke `
+  --config configs/benchmark.json `
+  --device cpu `
+  --limit 1
+```
+
+确认无误后移除 `--limit`。该命令会自动完成：
+
+```text
+Ground Truth 数据清单
+  → 六类退化与配置快照
+  → Depth Anything V2 + MiDaS
+  → 直接/增强/固定融合/翻转融合/自适应融合
+  → AbsRel、RMSE、delta1、边缘 F1、运行时间
+  → 性能下降、可靠性分组、对比曲线
+```
+
+每张输入需要三个模型前向过程（原图、增强图、翻转图）。默认每个场景有 19 个输入版本、两个模型，因此 CPU 完整实验会很慢，建议先用少量样本验证，再使用 GPU 或分批执行。
 
 ## 深度引导自动对焦
 

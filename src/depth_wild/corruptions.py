@@ -9,7 +9,22 @@ from pathlib import Path
 import numpy as np
 from PIL import Image, ImageEnhance
 
-from .io import write_csv
+from .io import read_csv, write_csv
+
+
+GROUND_TRUTH_CORRUPTION_FIELDS = [
+    "scene_id",
+    "dataset",
+    "split",
+    "source_relpath",
+    "variant",
+    "severity",
+    "value",
+    "image_path",
+    "ground_truth_path",
+    "depth_scale",
+    "license",
+]
 
 
 def _motion_blur(image: Image.Image, kernel_size: int) -> Image.Image:
@@ -117,13 +132,104 @@ def build_corruption_dataset(input_dir: Path, output_dir: Path, config_path: Pat
     return manifest
 
 
+def build_ground_truth_corruption_dataset(
+    ground_truth_manifest: Path,
+    output_dir: Path,
+    config_path: Path,
+) -> Path:
+    """从 NYU/KITTI 清单生成统一退化集，并保留真实深度路径。
+
+    公开数据不复制进 Git。输出清单只记录本机路径，便于两个模型和所有消融
+    方法复用完全相同的输入，避免人工拼接实验结果。
+    """
+    config = json.loads(config_path.read_text(encoding="utf-8"))
+    seed = int(config.get("seed", 17))
+    rows: list[dict[str, object]] = []
+    for source_row in read_csv(ground_truth_manifest):
+        scene_id = source_row["scene_id"]
+        image_path = Path(source_row["rgb_path"])
+        if not image_path.is_file():
+            raise FileNotFoundError(f"missing RGB image: {image_path}")
+        ground_truth_path = Path(source_row["ground_truth_path"])
+        if not ground_truth_path.is_file():
+            raise FileNotFoundError(f"missing ground truth: {ground_truth_path}")
+        image = Image.open(image_path).convert("RGB")
+        scene_dir = output_dir / scene_id
+        scene_dir.mkdir(parents=True, exist_ok=True)
+        original_path = (scene_dir / "original.png").resolve()
+        image.save(original_path)
+
+        common = {
+            "scene_id": scene_id,
+            "dataset": source_row["dataset"].lower(),
+            "split": source_row.get("split", "test"),
+            "source_relpath": source_row.get("source_relpath", image_path.name),
+            "ground_truth_path": str(ground_truth_path.resolve()),
+            "depth_scale": source_row.get("depth_scale", "1.0"),
+            "license": source_row.get("license", "official-dataset-terms"),
+        }
+        rows.append(
+            {
+                **common,
+                "variant": "original",
+                "severity": 0,
+                "value": 0,
+                "image_path": str(original_path),
+            }
+        )
+        scene_seed = seed + int(hashlib.sha1(scene_id.encode("utf-8")).hexdigest()[:8], 16)
+        for corruption, values in dict(config["corruptions"]).items():
+            for severity, value in enumerate(values, start=1):
+                variant = apply_corruption(
+                    image,
+                    corruption,
+                    float(value),
+                    seed=scene_seed + severity,
+                )
+                variant_path = (scene_dir / f"{corruption}-{severity}.png").resolve()
+                variant.save(variant_path)
+                rows.append(
+                    {
+                        **common,
+                        "variant": corruption,
+                        "severity": severity,
+                        "value": value,
+                        "image_path": str(variant_path),
+                    }
+                )
+
+    manifest = output_dir / "manifest.csv"
+    write_csv(manifest, rows, GROUND_TRUTH_CORRUPTION_FIELDS)
+    # 保存配置快照，保证未来修改配置后仍能追溯本次实验。
+    (output_dir / "benchmark.snapshot.json").write_text(
+        json.dumps(config, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
+    return manifest
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build the six-corruption benchmark dataset.")
-    parser.add_argument("--input", type=Path, required=True)
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--input", type=Path, help="Folder of unlabelled RGB images")
+    source.add_argument(
+        "--ground-truth-manifest",
+        type=Path,
+        help="CSV containing RGB and metric ground-truth paths",
+    )
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--config", type=Path, default=Path("configs/benchmark.json"))
     args = parser.parse_args()
-    print(build_corruption_dataset(args.input, args.output, args.config))
+    if args.ground_truth_manifest:
+        print(
+            build_ground_truth_corruption_dataset(
+                args.ground_truth_manifest,
+                args.output,
+                args.config,
+            )
+        )
+    else:
+        print(build_corruption_dataset(args.input, args.output, args.config))
 
 
 if __name__ == "__main__":

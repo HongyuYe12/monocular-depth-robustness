@@ -1,16 +1,41 @@
 {
   "seed": 17,
+  "models": [
+    {
+      "name": "depth-anything-v2-small",
+      "model_id": "depth-anything/Depth-Anything-V2-Small-hf",
+      "prediction_space": "inverse_depth",
+      "alignment": "scale_shift",
+      "larger_is_near": true
+    },
+    {
+      "name": "midas-dpt-hybrid",
+      "model_id": "Intel/dpt-hybrid-midas",
+      "prediction_space": "inverse_depth",
+      "alignment": "scale_shift",
+      "larger_is_near": true
+    }
+  ],
+  "ablation_methods": [
+    "direct",
+    "enhanced",
+    "enhanced_fusion",
+    "flip_fusion",
+    "adaptive_fusion"
+  ],
   "evaluation": {
     "prediction_space": "inverse_depth",
     "alignment": "scale_shift",
     "larger_is_near": true,
     "nyu": {
       "min_depth": 0.1,
-      "max_depth": 10.0
+      "max_depth": 10.0,
+      "crop": "nyu_eigen"
     },
     "kitti": {
       "min_depth": 0.001,
-      "max_depth": 80.0
+      "max_depth": 80.0,
+      "crop": "kitti_eigen"
     }
   },
   "corruptions": {

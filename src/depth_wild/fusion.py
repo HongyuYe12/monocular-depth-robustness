@@ -20,6 +20,20 @@ class InputQuality:
         return asdict(self)
 
 
+@dataclass(frozen=True)
+class ReliabilityResult:
+    """预测可靠性结果，用于标记是否应信任当前深度图。"""
+
+    score: float
+    level: str
+    enhanced_consistency: float
+    flip_consistency: float
+    input_quality: float
+
+    def to_dict(self) -> dict[str, float | str]:
+        return asdict(self)
+
+
 def estimate_input_quality(image: Image.Image) -> InputQuality:
     """从亮度、对比度、剪切比例和边缘清晰度估计输入质量。"""
     gray = np.asarray(image.convert("L"), dtype=np.float64) / 255.0
@@ -69,6 +83,44 @@ def prediction_consistency(reference: np.ndarray, candidate: np.ndarray) -> floa
     return float(np.exp(-4.0 * nrmse))
 
 
+def reliability_from_consistency(
+    *,
+    input_quality: float,
+    enhanced_consistency: float,
+    flip_consistency: float,
+) -> ReliabilityResult:
+    """把输入质量与两种预测一致性合成为可解释的可靠性分数。
+
+    该分数不是 Ground Truth 准确率，而是无需真值时的风险提示。它必须通过
+    NYU/KITTI 实验验证是否真的能区分高误差和低误差样本。
+    """
+    score = float(
+        np.clip(
+            0.30 * input_quality
+            + 0.35 * enhanced_consistency
+            + 0.35 * flip_consistency,
+            0.0,
+            1.0,
+        )
+    )
+    level = "high" if score >= 0.75 else "medium" if score >= 0.50 else "low"
+    return ReliabilityResult(
+        score=score,
+        level=level,
+        enhanced_consistency=float(enhanced_consistency),
+        flip_consistency=float(flip_consistency),
+        input_quality=float(input_quality),
+    )
+
+
+def fixed_average_predictions(reference: np.ndarray, candidate: np.ndarray) -> np.ndarray:
+    """先对齐相对尺度，再进行 50/50 平均，作为固定融合消融基线。"""
+    if reference.shape != candidate.shape:
+        raise ValueError("predictions must have the same shape")
+    aligned = _affine_align(candidate.astype(np.float64), reference.astype(np.float64))
+    return (0.5 * reference + 0.5 * aligned).astype(np.float32)
+
+
 def adaptive_fuse_predictions(
     original_depth: np.ndarray,
     enhanced_depth: np.ndarray,
@@ -92,5 +144,54 @@ def adaptive_fuse_predictions(
         "consistency": consistency,
         "enhanced_weight": enhanced_weight,
         "original_quality": float(original_quality),
+        "enhanced_quality": float(enhanced_quality),
+    }
+
+
+def adaptive_fuse_with_flip(
+    original_depth: np.ndarray,
+    enhanced_depth: np.ndarray,
+    flip_depth: np.ndarray,
+    *,
+    original_quality: float,
+    enhanced_quality: float,
+) -> tuple[np.ndarray, dict[str, float | str]]:
+    """融合原图、增强图和水平翻转图预测，并输出可靠性信息。"""
+    if not (original_depth.shape == enhanced_depth.shape == flip_depth.shape):
+        raise ValueError("all predictions must have the same shape")
+
+    enhanced_aligned = _affine_align(
+        enhanced_depth.astype(np.float64), original_depth.astype(np.float64)
+    )
+    flip_aligned = _affine_align(
+        flip_depth.astype(np.float64), original_depth.astype(np.float64)
+    )
+    enhanced_consistency = prediction_consistency(original_depth, enhanced_depth)
+    flip_consistency = prediction_consistency(original_depth, flip_depth)
+    quality_gain = max(0.0, float(enhanced_quality) - float(original_quality))
+
+    # 原图始终保留主导权；增强和翻转结果只有在一致时才提高权重。
+    raw_enhanced_weight = 0.05 + 0.80 * quality_gain * enhanced_consistency
+    raw_flip_weight = 0.10 + 0.25 * flip_consistency
+    raw_original_weight = 1.0
+    weight_sum = raw_original_weight + raw_enhanced_weight + raw_flip_weight
+    original_weight = raw_original_weight / weight_sum
+    enhanced_weight = raw_enhanced_weight / weight_sum
+    flip_weight = raw_flip_weight / weight_sum
+    fused = (
+        original_weight * original_depth
+        + enhanced_weight * enhanced_aligned
+        + flip_weight * flip_aligned
+    )
+    reliability = reliability_from_consistency(
+        input_quality=original_quality,
+        enhanced_consistency=enhanced_consistency,
+        flip_consistency=flip_consistency,
+    )
+    return fused.astype(np.float32), {
+        **reliability.to_dict(),
+        "original_weight": float(original_weight),
+        "enhanced_weight": float(enhanced_weight),
+        "flip_weight": float(flip_weight),
         "enhanced_quality": float(enhanced_quality),
     }

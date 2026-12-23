@@ -24,13 +24,42 @@ def valid_depth_mask(
     *,
     min_depth: float,
     max_depth: float,
+    crop: str = "none",
 ) -> np.ndarray:
     """按照数据集协议过滤无效、过近和过远的深度像素。"""
-    return (
+    mask = (
         np.isfinite(ground_truth)
         & (ground_truth > min_depth)
         & (ground_truth <= max_depth)
     )
+    return mask & evaluation_crop_mask(ground_truth.shape, crop)
+
+
+def evaluation_crop_mask(shape: tuple[int, int], crop: str) -> np.ndarray:
+    """生成常见单目深度评测裁剪区域。
+
+    裁剪比例来自公开的 Eigen/Garg 评测协议。项目必须在结果中记录具体选项，
+    因为不同裁剪方式产生的指标不能直接比较。
+    """
+    height, width = shape
+    crop = crop.lower()
+    if crop == "none":
+        return np.ones(shape, dtype=bool)
+    ratios = {
+        "nyu_eigen": (45 / 480, 471 / 480, 41 / 640, 601 / 640),
+        "kitti_eigen": (0.3324324, 0.91351351, 0.0359477, 0.96405229),
+        "kitti_garg": (0.40810811, 0.99189189, 0.03594771, 0.96405229),
+    }
+    if crop not in ratios:
+        raise ValueError(f"unsupported evaluation crop: {crop}")
+    top_ratio, bottom_ratio, left_ratio, right_ratio = ratios[crop]
+    top = int(round(top_ratio * height))
+    bottom = int(round(bottom_ratio * height))
+    left = int(round(left_ratio * width))
+    right = int(round(right_ratio * width))
+    mask = np.zeros(shape, dtype=bool)
+    mask[max(0, top):min(height, bottom), max(0, left):min(width, right)] = True
+    return mask
 
 
 def _fit_scale_shift(source: np.ndarray, target: np.ndarray) -> tuple[float, float]:
@@ -152,9 +181,15 @@ def evaluate_ground_truth(
     prediction_space: str = "inverse_depth",
     alignment: str = "scale_shift",
     larger_is_near: bool = True,
+    crop: str = "none",
 ) -> GroundTruthMetrics:
     """对一张预测计算 AbsRel、RMSE、delta1 和深度边缘 F1。"""
-    mask = valid_depth_mask(ground_truth, min_depth=min_depth, max_depth=max_depth)
+    mask = valid_depth_mask(
+        ground_truth,
+        min_depth=min_depth,
+        max_depth=max_depth,
+        crop=crop,
+    )
     aligned = align_relative_prediction(
         prediction,
         ground_truth,

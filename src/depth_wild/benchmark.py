@@ -71,6 +71,7 @@ def evaluate_benchmark(predictions_path: Path, config_path: Path, output_dir: Pa
             alignment=row.get("alignment") or config.get("alignment", "scale_shift"),
             larger_is_near=str(row.get("larger_is_near") or config.get("larger_is_near", True)).lower()
             not in {"false", "0", "no"},
+            crop=str(dataset_config.get("crop", "none")),
         )
         evaluated.append(
             {
@@ -82,12 +83,22 @@ def evaluate_benchmark(predictions_path: Path, config_path: Path, output_dir: Pa
 
     # 原图是每个场景的基准；性能下降按同一模型、同一场景分别计算。
     originals = {
-        (str(row["scene_id"]), str(row["model_id"])): row
+        (
+            str(row["scene_id"]),
+            str(row["model_id"]),
+            str(row.get("method", "direct")),
+        ): row
         for row in evaluated
         if str(row["variant"]) == "original"
     }
     for row in evaluated:
-        baseline = originals.get((str(row["scene_id"]), str(row["model_id"])))
+        baseline = originals.get(
+            (
+                str(row["scene_id"]),
+                str(row["model_id"]),
+                str(row.get("method", "direct")),
+            )
+        )
         if baseline is None:
             row["abs_rel_degradation_pct"] = float("nan")
             row["rmse_degradation_pct"] = float("nan")
@@ -118,21 +129,23 @@ def evaluate_benchmark(predictions_path: Path, config_path: Path, output_dir: Pa
     metrics_path = output_dir / "metrics.csv"
     _write_rows(metrics_path, evaluated, input_fields + [f for f in metric_fields if f not in input_fields])
 
-    grouped: dict[tuple[str, str, str, str], list[dict[str, object]]] = defaultdict(list)
+    grouped: dict[tuple[str, str, str, str, str], list[dict[str, object]]] = defaultdict(list)
     for row in evaluated:
         key = (
             str(row["dataset"]),
             str(row["model_id"]),
+            str(row.get("method", "direct")),
             str(row["variant"]),
             str(row.get("severity", "0")),
         )
         grouped[key].append(row)
     summary: list[dict[str, object]] = []
-    for (dataset, model_id, variant, severity), items in sorted(grouped.items()):
+    for (dataset, model_id, method, variant, severity), items in sorted(grouped.items()):
         summary.append(
             {
                 "dataset": dataset,
                 "model_id": model_id,
+                "method": method,
                 "variant": variant,
                 "severity": severity,
                 "count": len(items),
@@ -146,9 +159,56 @@ def evaluate_benchmark(predictions_path: Path, config_path: Path, output_dir: Pa
     _write_rows(
         output_dir / "summary.csv",
         summary,
-        ["dataset", "model_id", "variant", "severity", "count"]
+        ["dataset", "model_id", "method", "variant", "severity", "count"]
         + [name for name in metric_fields if name != "valid_pixels"],
     )
+
+    # 检查无需真值计算的可靠性分数，是否真的对应更低的 Ground Truth 误差。
+    reliability_groups: dict[tuple[str, str, str, str], list[dict[str, object]]] = defaultdict(list)
+    for row in evaluated:
+        level = str(row.get("reliability_level", ""))
+        if level:
+            reliability_groups[
+                (
+                    str(row["dataset"]),
+                    str(row["model_id"]),
+                    str(row.get("method", "direct")),
+                    level,
+                )
+            ].append(row)
+    reliability_rows: list[dict[str, object]] = []
+    for (dataset, model_id, method, level), items in sorted(reliability_groups.items()):
+        reliability_rows.append(
+            {
+                "dataset": dataset,
+                "model_id": model_id,
+                "method": method,
+                "reliability_level": level,
+                "count": len(items),
+                "mean_reliability_score": float(
+                    np.mean([float(item["reliability_score"]) for item in items])
+                ),
+                "mean_abs_rel": float(np.mean([float(item["abs_rel"]) for item in items])),
+                "mean_rmse": float(np.mean([float(item["rmse"]) for item in items])),
+                "mean_delta1": float(np.mean([float(item["delta1"]) for item in items])),
+            }
+        )
+    if reliability_rows:
+        _write_rows(
+            output_dir / "reliability_summary.csv",
+            reliability_rows,
+            [
+                "dataset",
+                "model_id",
+                "method",
+                "reliability_level",
+                "count",
+                "mean_reliability_score",
+                "mean_abs_rel",
+                "mean_rmse",
+                "mean_delta1",
+            ],
+        )
     return metrics_path
 
 

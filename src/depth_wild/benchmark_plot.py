@@ -28,12 +28,22 @@ def plot_benchmark(summary_path: Path, output_dir: Path) -> list[Path]:
     }
     written: list[Path] = []
     for (dataset, variant), items in sorted(grouped.items()):
-        models = sorted({row["model_id"] for row in items})
+        series_names = sorted(
+            {
+                (row["model_id"], row.get("method", "direct"))
+                for row in items
+            }
+        )
         for metric, ylabel in metric_labels.items():
             figure, axis = plt.subplots(figsize=(7.2, 4.5))
-            for model_id in models:
+            for model_id, method in series_names:
                 model_rows = sorted(
-                    (row for row in items if row["model_id"] == model_id),
+                    (
+                        row
+                        for row in items
+                        if row["model_id"] == model_id
+                        and row.get("method", "direct") == method
+                    ),
                     key=lambda row: float(row["severity"]),
                 )
                 axis.plot(
@@ -41,7 +51,7 @@ def plot_benchmark(summary_path: Path, output_dir: Path) -> list[Path]:
                     [float(row[metric]) for row in model_rows],
                     marker="o",
                     linewidth=2,
-                    label=model_id,
+                    label=f"{model_id} / {method}",
                 )
             axis.set_title(f"{dataset.upper()} - {variant}")
             axis.set_xlabel("Corruption severity")
